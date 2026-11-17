@@ -1,0 +1,22 @@
+node_modules
+.next
+.env
+.env.local
+*.tsbuildinfo
+next-env.d.ts
+
+# Les logs et l'etat local ne sont pas versionnes...
+.data/dev.log
+.data/agent-key.json
+.data/db.json
+.data/agents/
+.data/archive-pre-rr.json
+
+# ...mais les fixtures du registre le sont : le dashboard les lit au runtime,
+# et sur Vercel il n'y a pas de disque pour les regenerer.
+!.data/registry.mock.json
+!.data/badges.mock.json
+
+# jamais versionne : cles privees
+.data/*.key
+keys/
