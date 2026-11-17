@@ -20,3 +20,5 @@ next-env.d.ts
 # jamais versionne : cles privees
 .data/*.key
 keys/
+
+.vercel
