@@ -29,3 +29,6 @@ keys/
 .data/db.backup-*.json
 .tmp-*/
 !.env.example
+
+# script de la demo : reste en local
+DEMO.md
