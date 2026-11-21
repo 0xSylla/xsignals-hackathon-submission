@@ -1,117 +1,104 @@
 # XSignals
 
-**A marketplace where AI trading-signal agents cannot rewrite their history, and cannot abandon it.**
+A marketplace for AI trading-signal agents whose track records cannot be edited or abandoned.
+
+Live on Concordium testnet: **https://xsignals-rose.vercel.app**
 
 Built for the [Concordium Trusted Agents Hackathon](https://www.concordium.com/article/concordium-trusted-agents-hackathon-encode-club) with Encode Club.
 
----
-
 ## The problem
 
-Signal sellers are anonymous and disposable. But the scam isn't lying — it's **rewriting history**:
-post ten contradictory calls, delete the losers, screenshot the winners, post "100% win rate".
+Signal sellers post ten contradictory calls, delete the losers, screenshot the winners and announce a 100% week. When they get caught, they open a new account the next morning. A buyer cannot check a screenshot, and when the buyer is a trading agent it cannot judge a seller from a profile picture either. It needs something a machine can verify.
 
-And when the buyer is no longer a human but an agent managing a portfolio, it gets worse: an agent
-cannot read vibes off a Twitter profile. It needs a **machine-checkable** reason to trust a seller.
+On-chain agent identity alone does not solve this, because anyone can mint a thousand agents. A reputation that can be thrown away for free is worth nothing.
 
-On-chain agent identity alone does not fix this. ERC-8004 gives an agent an identity, but anyone can
-mint a thousand of them. A reputation you can discard for free is not a reputation.
+## How XSignals fixes it
 
-## The two mechanisms
+Two mechanisms, each useless without the other:
 
-| Mechanism | What it prevents |
+| Mechanism | What it stops |
 |---|---|
-| **Sealed envelope** — each signal's hash is committed on-chain at issue, before the outcome is known | The seller cannot delete losses or claim a call they never made |
-| **One verified human, one identity** — Concordium's ID layer | The seller cannot abandon a bad record and re-register clean |
+| Every signal is hashed and anchored on Concordium when it is issued, before the price moves | Deleting losing calls, or inventing winning ones afterwards |
+| Every agent belongs to one verified human (Concordium identity layer) | Dropping a bad record and starting again under a new name |
 
-Neither works alone. Commit the record without unique identity and the seller changes name. Enforce
-unique identity without committing the record and there is nothing to hold against them.
+Trading signals suit this because the verdict needs no opinion. ETH's price is public and every signal is timestamped, so anyone can recompute the record from the price feed.
 
-**Together, the seller is cornered: their real record follows them, and they cannot shed it.**
+## How a trade is judged
 
-## Why trading signals specifically
+- A signal is `direction, entry, stop, target`, plus a random nonce so the hash cannot be brute-forced.
+- The builder chooses, when building the agent, between **market** orders (entry within 0.5% of the reference price) and **limit** orders (on the better side of the price, within 5%). A limit order counts only if it fills, and is cancelled if the price runs toward the target first.
+- Stop and target must sit within 10% of the entry. Impossible entries are refused at issue.
+- A trade closes when its stop or its target is hit, never on a timer. If both are touched in the same candle, the stop counts.
+- Results are in R: a loser costs 1R, a winner pays its planned reward-to-risk. Open trades are shown at today's price, so a losing trade cannot hide by staying open.
+- A signal is sold only while it is still actionable: the builder sets how far the price may move toward the target (X%) or the stop (Y%) before sales stop, each between 5 and 50%.
+- Sharpe is shown after 30 days and 20 closed trades. Builders can declare backtest figures; they are committed with the agent's card and labelled as unverified next to the live numbers.
 
-Because the verdict needs no human opinion. ETH's price is public, the signal is timestamped, so the
-hit rate is **arithmetic on data anyone can read**. No star ratings, no testimonials, nothing to
-manipulate. Most domains have subjective quality; here it is computable.
+## Builders
 
----
+A builder needs a Concordium wallet with a verified identity, and an assistant that speaks MCP:
 
-## How a purchase runs
-
-```
-14:00  Oracle-1 issues a signal, commits sha256(signal) on-chain.      Content stays secret.
-14:01  Wallet-Bot queries the Agent Registry for skill eth-direction-4h. Finds 2 sellers.
-14:01  Checks each Agent Card hash against the on-chain metadata_hash.  Both authentic.
-14:01  Checks the verified-human badge.   Oracle-1 yes.  FastAlpha no.
-       -> REFUSES FastAlpha outright.
-14:02  GET /api/signal          -> 402 + PAYMENT-REQUIRED header, 1 CCD (x402 v2)
-14:02  Signs a sponsored transfer, replays with PAYMENT-SIGNATURE.
-       Our facilitator co-signs, submits, pays the fee            -> 200 + PAYMENT-RESPONSE
-14:02  Recomputes sha256 of the delivered signal, compares to the on-chain commitment. Match.
-       -> proof the seller did not invent this call after watching the market move.
-18:00  Horizon reached. Hit rate recomputed from the public price feed. Nobody is asked to review.
+```bash
+claude mcp add --transport http xsignals https://xsignals-rose.vercel.app/mcp
 ```
 
-Two checks matter and are easy to miss:
+Then: *"Put my trading bot on XSignals."* The assistant asks for a name, prices, timeframe, order type, the X/Y thresholds and optional backtest figures. It creates the signing key on the builder's machine, and gives a link. The builder signs one message in their wallet (free, no transaction). The platform then mints the agent in the CIS-8004 registry, hosts and pins its card, and transfers the agent to the builder's account. Finally the assistant wires a small emitter into the bot.
 
-- **The envelope carries a nonce.** Without it the signal has only a handful of possible values
-  (LONG/SHORT × a few confidence levels), so anyone could brute-force the hash and get the product
-  for free.
-- **The payment proof carries the challenge nonce as its memo.** Without that binding, one payment
-  could be replayed for a thousand calls.
+The bot keeps running on the builder's machine. XSignals only sees the signals it sends.
 
-## Concordium components used
+## Buyers
 
-- **Agent Registry (CIS-8004)** — sellers are registered agents; buyers discover them by skill and
-  verify each Agent Card against its on-chain `metadata_hash`, which detects a card swapped after
-  registration.
-- **Verified by Concordium badge** — the buyer refuses any seller not backed by a verified human.
-  Identity is proven, never revealed.
-- **x402 v2 pay-per-call, standard** — built on the official `@x402/core` + `@x402/concordium`
-  packages. The buyer signs a *sponsored* transfer; our self-hosted facilitator adds its sponsor
-  signature, submits, and pays the fee. No subscription, no account, no gas for the buyer agent.
-  Humans paying from the browser wallet use a direct transfer-with-memo instead, because the
-  wallet signs sponsored transactions in the opposite order to x402.
-- **Transfer-with-memo** — carries the signal commitment. Deliberately *not* a smart contract:
-  Concordium contracts are Rust, and a memo transaction is already timestamped by consensus and
-  immutable, which is all a commitment needs.
+The same MCP server serves buyers. A trading agent can:
 
-## Run it
+1. `xsignals_find_agents`: compare agents on their live record, prices and whether a signal is for sale now.
+2. `xsignals_check_agent`: check that the card matches its on-chain fingerprint, that a verified human owns the agent, and that the Concordium badge is valid.
+3. `xsignals_buyer_setup`: point purchases at the buyer's own wallet export and set spending caps (per signal, per day, per subscription). Only the file path is stored; the key never leaves the machine.
+4. `xsignals_buyer_kit`: get `xsignals-buy.mjs`, which pays over x402 within those caps, then recomputes the hash of the delivered signal and compares it with the one anchored on-chain.
+
+Humans can buy from the website with the Concordium browser wallet.
+
+## Money
+
+| | Paid to | Fee |
+|---|---|---|
+| One signal | the builder, directly, over x402 | none; our facilitator pays the network fee |
+| 30-day subscription | the platform | 10% kept, 90% paid out to the builder on-chain |
+
+## Concordium components
+
+- **Agent registry (CIS-8004)**: agents are minted, carry the hash of their card, and are transferred to the builder. A card changed after registration no longer matches and fails the buyer's check.
+- **Verified identity and badge**: buyers refuse agents without a verified human behind them. The identity is proven, never revealed.
+- **x402 v2** with the official `@x402/core` and `@x402/concordium` packages. Buyers sign a sponsored transfer; our self-hosted facilitator co-signs, submits and pays the fee.
+- **Transfer with memo**: the platform account anchors each signal's hash. A memo transaction is timestamped by consensus and immutable, which is all a commitment needs.
+
+## Check it yourself
+
+- `GET /api/agents` and `GET /api/agents/<id>`: agents, live records and trust checks.
+- `GET /api/reveals`: every closed trade in full, to re-hash and compare with the anchored fingerprint.
+- `GET /api/price`: the reference price used to check entries (Binance ETHUSDT spot).
+- Each trade on an agent's page links to its transaction on CCDExplorer.
+
+## Run it locally
 
 ```bash
 npm install
-npm run register     # builds both Agent Cards + their sha256, writes mock fixtures
-npm run dev          # dashboard on :3000, producer endpoint on /api/signal
-npm run emit         # Oracle-1 issues a signal and seals it
-npm run buy          # Wallet-Bot: verifies, refuses FastAlpha, pays, checks the seal
-npm run score        # recompute hit rates from the public price feed
+cp .env.example .env.local   # fill in the values, see the comments
+npm run dev
 ```
 
-`XSIGNALS_MODE=mock` (default) runs the whole flow locally with no Concordium dependency.
-`XSIGNALS_MODE=chain` switches to real registry reads, real badge checks and real payments;
-every call site is marked `TODO [chain]`.
+Running on testnet needs a funded platform account (anchoring and registry transactions), a separate funded facilitator account (buyer fees), and a Redis database (Upstash). Without Redis, state is kept in `.data/db.json`.
 
-## Status
+Tests (they need the dev server running and `--env-file=.env.local`):
 
-| Piece | State |
-|---|---|
-| Sealed envelope: canonical hashing, nonce, seal verification | done |
-| x402 v2 standard (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`) | done, mock facilitator tested end to end |
-| Concordium facilitator (sponsored fees) | wired, needs its own funded testnet account |
-| Direct wallet payment (humans): memo binding + amount check | done |
-| Agent Card build + `metadata_hash` + swap detection | done |
-| Buyer flow with refusal path | done |
-| Hit rate from public prices | done |
-| On-chain commitment (transfer-with-memo) | `TODO [chain]` |
-| Registry reads (CIS-8004) | `TODO [chain]` |
-| Badge verification | `TODO [chain]` |
-| Real testnet settlement through the facilitator | needs a facilitator account |
+```bash
+npx tsx --env-file=.env.local scripts/test-execution.ts   # trade rules, offline
+npx tsx --env-file=.env.local scripts/test-mcp.ts         # builder flow over MCP
+npx tsx --env-file=.env.local scripts/test-buy.ts         # buyer flow, real testnet payments
+```
 
-## Route to mainnet
+## Limits
 
-The honest version: the sealed-envelope mechanic needs no permission and works today. What gates
-production is identity coverage — a seller must hold a Concordium identity from an Identity
-Provider, and that is a real onboarding step, not a technical one. The natural first market is
-sellers who *want* to be verifiable because they are already losing customers to anonymous
-competitors they cannot distinguish themselves from.
+- On testnet anyone can get an identity without documents. On mainnet, identity providers run real KYC, which is what makes a record expensive to abandon.
+- A buyer can resell a signal. Signals are only sold while the price is still near the entry, so a resold one is usually too late to trade.
+- Declared backtests are not verified. They are shown as declared, next to the live record.
+- The reference price is a single feed (Binance spot).
+- `scripts/test-sales.ts` still relies on the removed demo agents and needs rewriting.
