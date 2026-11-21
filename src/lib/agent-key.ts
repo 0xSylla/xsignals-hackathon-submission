@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign, verify, createPublicKey } from "node:crypto";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -20,7 +20,16 @@ import { join } from "node:path";
  * d'autoriser.
  */
 
-const KEY_FILE = join(process.cwd(), ".data", "agent-key.json");
+/**
+ * UN FICHIER PAR AGENT.
+ *
+ * Il n'y en avait qu'un, partage : demander la cle d'un autre agent la
+ * remplacait en silence. Un vendeur avec deux bots perdait donc la cle du
+ * premier en lancant le second, et avec elle le droit de sceller au nom de
+ * l'agent dont la carte declare cette cle. C'est arrive sur la demo.
+ */
+const KEY_DIR = join(process.cwd(), ".data", "agent-keys");
+const keyFile = (agentId: string) => join(KEY_DIR, `${agentId.replace(/[^a-zA-Z0-9_-]/g, "_")}.json`);
 
 type StoredKey = { agentId: string; publicKey: string; privateKey: string; createdAt: string };
 
@@ -31,11 +40,15 @@ export function publicKeyId(publicKeyPem: string): string {
   return `ed25519:${raw.subarray(raw.length - 32).toString("base64")}`;
 }
 
-/** Charge la cle de l'agent, ou en fabrique une au premier lancement. */
+/** Charge la cle de l'agent, ou en fabrique une au premier lancement. Jamais d'ecrasement. */
 export function loadOrCreateAgentKey(agentId: string): StoredKey {
-  if (existsSync(KEY_FILE)) {
-    const stored = JSON.parse(readFileSync(KEY_FILE, "utf8")) as StoredKey;
-    if (stored.agentId === agentId) return stored;
+  const file = keyFile(agentId);
+  if (existsSync(file)) {
+    const stored = JSON.parse(readFileSync(file, "utf8")) as StoredKey;
+    if (stored.agentId !== agentId) {
+      throw new Error(`${file} appartient a "${stored.agentId}", pas a "${agentId}" : on n'y touche pas`);
+    }
+    return stored;
   }
 
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -45,7 +58,9 @@ export function loadOrCreateAgentKey(agentId: string): StoredKey {
     privateKey: privateKey.export({ format: "pem", type: "pkcs8" }).toString(),
     createdAt: new Date().toISOString(),
   };
-  writeFileSync(KEY_FILE, JSON.stringify(stored, null, 2));
+  mkdirSync(KEY_DIR, { recursive: true });
+  // flag "wx" : echoue si le fichier est apparu entre-temps, plutot que l'ecraser.
+  writeFileSync(file, JSON.stringify(stored, null, 2), { flag: "wx" });
   return stored;
 }
 

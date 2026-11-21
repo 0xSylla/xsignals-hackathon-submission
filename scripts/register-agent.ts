@@ -8,6 +8,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { ownerOfCard } from "../src/lib/registry";
 
 const AGENTS = [
   { tokenId: "omaha", file: "omaha.json", badged: true, skills: ["eth-direction-4h"] },
@@ -52,7 +53,8 @@ const registry = AGENTS.map((a) => {
     tokenId: a.tokenId,
     agentUri: BASE ? `${BASE}/agent-cards/${a.file}` : `file:./public/agent-cards/${a.file}`,
     metadataHash,
-    ownerAccount: card.concordium?.ownerAccount ?? "",
+    // Le badge officiel range le proprietaire dans son extension : on lit les deux formes.
+    ownerAccount: ownerOfCard(card),
     skills: a.skills,
   };
 });

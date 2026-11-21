@@ -75,9 +75,11 @@ async function fromChain(account: string): Promise<BadgeResult> {
     const client = new ConcordiumGRPCWebClient(NODE_HOST, NODE_PORT, { timeout: 15000 });
     info = await client.getAccountInfo(address);
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
+    // Le noeud met NOT_FOUND dans `code`, et encode son message en URL.
+    const code = (err as { code?: string }).code;
+    const message = decodeURIComponent(err instanceof Error ? err.message : String(err));
     // Un compte absent est un vrai refus. Un noeud injoignable ne l'est pas.
-    if (/not found|NOT_FOUND|missing/i.test(message)) {
+    if (code === "NOT_FOUND" || /not found|missing/i.test(message)) {
       return { status: "unverified", reason: "no such account on this network" };
     }
     return { status: "unknown", reason: `could not reach a Concordium node (${message.slice(0, 80)})` };

@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { hasVerifiedBadge } from "@/lib/badge";
+import { checkConcordiumBadge } from "@/lib/concordium-mcp";
 import { PAYMENT_MODE } from "@/lib/mode";
 import { fetchAgentCard, findAgents, verifyCardHash } from "@/lib/registry";
-import { mutate } from "@/lib/store";
-import type { PaymentRequirements } from "@/lib/x402";
+import { addRefusal } from "@/lib/store";
+import type { DirectTerms } from "@/lib/x402";
 
 /**
  * Etape 1 de l'achat : les controles, puis les conditions de paiement.
@@ -38,12 +39,25 @@ export async function POST(req: Request) {
     ok: badged,
   });
 
-  if (!cardOk || !badged) {
+  let official: boolean | null = null;
+  if (cardOk && badged && entry.onChain) {
+    const verdict = await checkConcordiumBadge(entry.onChain.tokenAddress);
+    official = verdict.badge_valid;
+    steps.push({
+      label: "Concordium badge",
+      detail: official ? `valid · agent #${entry.onChain.tokenId}` : "invalid",
+      ok: official,
+    });
+  }
+
+  if (!cardOk || !badged || official === false) {
     const reason = !cardOk
       ? "agent card altered after registration"
-      : "no verified human behind this agent";
+      : !badged
+        ? "no verified human behind this agent"
+        : "Concordium badge invalid";
     steps.push({ label: "refused", detail: reason, ok: false });
-    mutate((db) => void db.refusals.push({ at: new Date().toISOString(), agentId, reason }));
+    await addRefusal({ at: new Date().toISOString(), agentId, reason });
     return NextResponse.json({ steps, refused: reason });
   }
 
@@ -60,13 +74,26 @@ export async function POST(req: Request) {
     steps.push({ label: "live signal", detail: "nothing right now", ok: null });
     return NextResponse.json({ steps, idle: true });
   }
+  if (first.status === 410) {
+    // Un signal en cours, mais plus exploitable : on ne le fait pas payer.
+    const why = (await first.json().catch(() => ({}))) as { reason?: string };
+    steps.push({ label: "live signal", detail: `no longer sold: ${why.reason ?? "stale"}`, ok: null });
+    return NextResponse.json({ steps, idle: true });
+  }
   if (first.status !== 402) {
     steps.push({ label: "endpoint", detail: `unexpected HTTP ${first.status}`, ok: false });
     return NextResponse.json({ steps, unreachable: true });
   }
 
-  const requirements = (await first.json()) as PaymentRequirements;
-  const terms = requirements.accepts[0];
+  // Un humain paie depuis son wallet navigateur : on lui transmet les
+  // conditions du paiement direct. Les agents, eux, lisent l'en-tete
+  // PAYMENT-REQUIRED et paient au standard x402.
+  const body = (await first.json()) as { direct?: DirectTerms };
+  const terms = body.direct;
+  if (!terms) {
+    steps.push({ label: "endpoint", detail: "no wallet payment offered", ok: false });
+    return NextResponse.json({ steps, unreachable: true });
+  }
   steps.push({ label: "price", detail: `${terms.amount} CCD`, ok: null });
 
   return NextResponse.json({ steps, endpoint, terms, mode: PAYMENT_MODE });

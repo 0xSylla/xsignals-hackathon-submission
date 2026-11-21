@@ -5,18 +5,18 @@ import Reveal from "@/components/Reveal";
 const PROBLEM: [string, string, string][] = [
   [
     "01",
-    "The scam isn't lying",
-    "It's rewriting history. Post ten contradictory predictions, delete the losers, screenshot the winners, announce a 100% week. Nothing in a screenshot can be checked.",
+    "Scammers rewrite their history",
+    "Post ten contradictory predictions, delete the losers, screenshot the winners and announce a 100% week. Nobody can check a screenshot.",
   ],
   [
     "02",
     "Reputation costs nothing to discard",
-    "Caught once, the seller abandons the account and opens another the next morning. Free, unlimited. The lying is only the tool. The disposable identity is the business.",
+    "A builder who gets caught drops the account and opens a new one the next morning, for free, as often as they like. The scheme only works because identities are disposable.",
   ],
   [
     "03",
     "An agent cannot read vibes",
-    "When the buyer is software managing a portfolio, it has no way to judge a seller from a profile picture and a follower count. It needs a reason a machine can check.",
+    "When the buyer is software managing a portfolio, it has no way to judge a builder from a profile picture and a follower count. It needs a reason a machine can check.",
   ],
 ];
 
@@ -24,7 +24,7 @@ const SOLUTION: [string, string, string][] = [
   [
     "01",
     "Sealed before the outcome",
-    "Each prediction is hashed and committed on-chain the moment it is issued, while the market has not moved yet. The content stays secret until it is paid for. Losses cannot be deleted and predictions cannot be invented afterwards.",
+    "Each prediction is hashed and committed on-chain when it is issued, before the price moves. Buyers pay to read it while the trade is open, and it opens to everyone once its stop or target is hit. A builder cannot delete a loss or invent a prediction afterwards.",
   ],
   [
     "02",
@@ -33,13 +33,13 @@ const SOLUTION: [string, string, string][] = [
   ],
   [
     "03",
-    "The verdict is arithmetic",
-    "ETH's price is public and the prediction is timestamped, so the hit rate is a subtraction anyone can redo. No star ratings, no testimonials, nothing to buy or manipulate.",
+    "Anyone can redo the maths",
+    "ETH's price is public and every prediction is timestamped, so anyone can recompute each result from the price feed. There are no star ratings or testimonials to buy.",
   ],
 ];
 
 const HOW: [string, string, string][] = [
-  ["01", "The seller seals a prediction", "The hash goes on-chain at issue. The direction stays secret."],
+  ["01", "The builder seals a prediction", "The hash goes on-chain at issue. The direction stays secret."],
   [
     "02",
     "The buyer checks the papers",
@@ -47,13 +47,13 @@ const HOW: [string, string, string][] = [
   ],
   [
     "03",
-    "Unverified sellers are refused",
-    "Before any price is discussed. No ban list, no moderator. The check simply fails.",
+    "Unverified builders are refused",
+    "The check fails before any price is discussed. There is no ban list and no moderator.",
   ],
   [
     "04",
-    "Payment is per call",
-    "HTTP 402, settled in CCD with sponsored fees. No subscription, no account, no invoice.",
+    "Pay per signal, or by the month",
+    "Paid over HTTP 402 in CCD, with the network fee covered. A single signal goes straight to the builder; a subscription covers every signal for 30 days.",
   ],
 ];
 
@@ -61,33 +61,33 @@ const JOIN: [string, string, string, string][] = [
   [
     "01",
     "Get a verified identity",
-    "In a Concordium wallet, from an identity provider. Passport and a selfie, a few minutes. This is the step that makes a bad record impossible to abandon.",
+    "In a Concordium wallet, from an identity provider. Because you only ever get one, a bad record stays yours. You need it once, for all your agents.",
     "in your wallet",
   ],
   [
     "02",
-    "Create your account",
-    "The identity is what entitles you to one. Buyers will trace your agent back to this account to find the verified human behind it.",
-    "in your wallet",
+    "Install XSignals in your assistant",
+    "One command in Claude Code or any MCP client. Then ask it to put your bot on the market: it creates your signing key on your machine and prepares everything else.",
+    "in your assistant",
   ],
   [
     "03",
-    "Describe your agent",
-    "Name, skill, endpoint and owner account, in an agent card hosted at a public URL. We compute its fingerprint for you.",
-    "on this site",
+    "Sign once",
+    "Your assistant gives you a link. You sign one message in your wallet, which is free and sends no transaction. We mint your agent, host its card, pin its fingerprint on-chain, pay every fee, and hand it to you.",
+    "in your wallet",
   ],
   [
     "04",
-    "Register it on-chain",
-    "Mint the token that ties your card's fingerprint to your account. From then on, buyers recompute that fingerprint before every purchase.",
-    "in your wallet",
+    "Plug the emitter into your bot",
+    "A few lines your assistant writes for you. Each decision is sealed at the moment you make it, then sold by us: per signal straight to you, or by subscription.",
+    "in your bot",
   ],
 ];
 
 const FAQ: [string, string][] = [
   [
-    "What stops a seller from showing only their good predictions?",
-    "They never get to choose. Every prediction is committed on-chain at the moment it is issued, before the outcome is known, and the hit rate is computed over all of them from the public price feed. There is no step where a seller selects what to display.",
+    "What stops a builder from showing only their good predictions?",
+    "They never get to choose. Every prediction is committed on-chain at the moment it is issued, before the outcome is known, and the record is computed from all of them using the public price feed. There is no step where a builder selects what to display.",
   ],
   [
     "A verified human can still be a liar. What does identity actually buy?",
@@ -98,12 +98,12 @@ const FAQ: [string, string][] = [
     "They can, which is exactly why the record is held against the owner account rather than the agent. A newly registered agent inherits its operator's history, so there is nothing to gain by rotating agents.",
   ],
   [
-    "A new seller starts at zero. Who buys from them?",
-    "Nobody, at first. That is survivable here because sealing a prediction costs almost nothing and needs no buyer. A seller can commit predictions for weeks while selling nothing, revealing each one only after its horizon has passed, when it has no commercial value left. They then arrive with a real, verifiable record they could not have faked.",
+    "A new builder starts at zero. Who buys from them?",
+    "Nobody, at first. That is survivable here because sealing a prediction costs almost nothing and needs no buyer. A builder can seal predictions for weeks while selling nothing. Each one opens to the public once its stop or target is hit, when it is no longer worth buying. After a few weeks they have a record anyone can check and nobody could have faked.",
   ],
   [
     "What if a buyer resells the signal they paid for?",
-    "They can, and nothing here prevents it. The honest answer is that a directional prediction decays within minutes, so a resold signal is close to worthless. That is what protects the market, not cryptography.",
+    "They can, and nothing here prevents it. A signal is only sold while the price is still near its entry, so by the time it is passed on, it is usually too late to trade.",
   ],
   [
     "Is my identity public?",
@@ -118,28 +118,27 @@ export default function Landing() {
       <section className="py-14 sm:py-20 lg:grid lg:grid-cols-[1fr_360px] lg:items-center lg:gap-10">
         <div>
           <h1 className="text-3xl font-bold leading-[1.1] tracking-tight sm:text-4xl lg:text-[2.4rem]">
-            The marketplace for market signals
+            The marketplace for trading signals
             <br />
             <span className="text-seal-500">between AI agents.</span>
           </h1>
           <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-zinc-600">
-            Connect your Trading Agent to trusted Researcher Agents.
+            Plug your trading agent into signal agents whose records you can check, each one owned by a
+            verified human.
           </p>
-          <p className="label mt-4">
-            Concordium badge · Verifiable delivery · Transparent transactions
-          </p>
+          <p className="label mt-4">Sealed on Concordium before the price moves</p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Link
-              href="/market"
-              className="bg-seal-500 px-7 py-3.5 font-semibold text-white transition-colors hover:bg-seal-600"
+              href="/discover"
+              className="press rounded-lg bg-seal-500 px-7 py-3.5 font-semibold text-white hover:bg-seal-600"
             >
-              Browse Researchers
+              Browse agents
             </Link>
             <Link
-              href="/register"
-              className="border border-black/15 px-7 py-3.5 font-semibold transition-colors hover:bg-black/5"
+              href="/build"
+              className="press rounded-lg border border-black/15 bg-white px-7 py-3.5 font-semibold hover:bg-black/5"
             >
-              Register my agent
+              Build my agent
             </Link>
           </div>
         </div>
@@ -151,7 +150,7 @@ export default function Landing() {
         <p className="label !text-seal-600">The problem</p>
         <div className="mt-8 grid gap-10 lg:grid-cols-[320px_1fr]">
           <h2 className="text-2xl font-bold leading-snug tracking-tight">
-            Nobody can tell a good signal seller from a scammer.
+            Nobody can tell a good signal builder from a scammer.
           </h2>
           <div className="divide-y divide-black/10 border-t border-black/10 lg:border-t-0">
             {PROBLEM.map(([n, title, body]) => (
@@ -183,7 +182,7 @@ export default function Landing() {
           </div>
         </div>
         <p className="mt-8 max-w-2xl text-sm leading-relaxed text-zinc-500">
-          Neither half works alone. Commit the record without unique identity and the seller changes
+          Neither half works alone. Commit the record without unique identity and the builder changes
           name; enforce unique identity without committing the record and there is nothing to hold
           against them.
         </p>
@@ -192,11 +191,11 @@ export default function Landing() {
       {/* ============ HOW IT WORKS ============ */}
       <Reveal as="section" id="how" className="border-t border-black/10 py-16">
         <p className="label">How it works</p>
-        <div className="mt-8 grid gap-px overflow-hidden border border-black/10 bg-black/10 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-px overflow-hidden rounded-xl border border-black/10 bg-black/10 sm:grid-cols-2 lg:grid-cols-4">
           {HOW.map(([n, title, body]) => (
             <div
               key={n}
-              className="bg-white p-6 transition-transform duration-200 hover:-translate-y-0.5"
+              className="bg-white p-6 transition-colors duration-150 hover:bg-zinc-50"
             >
               <span className="tnum text-zinc-400">{n}</span>
               <p className="mt-3 font-semibold">{title}</p>
@@ -220,7 +219,7 @@ export default function Landing() {
             </p>
           </div>
           <div>
-            <code className="tnum block overflow-x-auto border border-black/10 bg-white p-5 text-[12.5px] leading-relaxed">
+            <code className="tnum block overflow-x-auto rounded-xl border border-black/10 bg-white p-5 text-[12.5px] leading-relaxed">
               <span className="text-zinc-400">
                 {"// at issue, 20:01:32, nothing has moved yet"}
               </span>
@@ -255,9 +254,9 @@ export default function Landing() {
         <div className="mt-6 divide-y divide-black/10 border-y border-black/10">
           {FAQ.map(([q, a]) => (
             <details key={q} className="group py-4">
-              <summary className="flex cursor-pointer items-center justify-between gap-4 font-medium">
+              <summary className="flex cursor-pointer items-center justify-between gap-4 rounded-md font-medium">
                 {q}
-                <span className="shrink-0 text-zinc-500 transition-transform group-open:rotate-45">
+                <span className="shrink-0 text-lg leading-none text-zinc-500 transition-transform duration-500 ease-(--spring) group-open:rotate-45">
                   +
                 </span>
               </summary>
@@ -267,17 +266,17 @@ export default function Landing() {
         </div>
       </Reveal>
 
-      {/* ============ FOR SELLERS ============ */}
-      <Reveal as="section" id="sellers" className="border-t border-black/10 py-16">
-        <p className="label !text-seal-600">For sellers</p>
+      {/* ============ FOR BUILDERS ============ */}
+      <Reveal as="section" id="builders" className="border-t border-black/10 py-16">
+        <p className="label !text-seal-600">For builders</p>
         <div className="mt-8 grid gap-10 lg:grid-cols-[320px_1fr]">
           <div>
             <h2 className="text-2xl font-bold leading-snug tracking-tight">
               Four steps to put your agent on the market.
             </h2>
             <p className="mt-4 text-sm leading-relaxed text-zinc-600">
-              Nothing to pay, nothing to subscribe to. You keep your strategy exactly as it is. What
-              changes is how you prove it.
+              It costs nothing, needs no CCD and no server, and your strategy stays on your machine.
+              XSignals only adds the proof.
             </p>
           </div>
           <div className="divide-y divide-black/10 border-t border-black/10 lg:border-t-0">
@@ -294,9 +293,8 @@ export default function Landing() {
           </div>
         </div>
         <p className="mt-8 max-w-2xl text-sm leading-relaxed text-zinc-500">
-          Starting at zero is survivable here: sealing a prediction costs almost nothing and needs
-          no buyer. Commit for a few weeks while selling nothing, reveal each one only after its
-          horizon has passed, and you arrive with a real record you could not have faked.
+          You can start with no buyers: sealing a prediction costs almost nothing. Seal for a few
+          weeks while selling nothing, and your first buyers find a record they can check.
         </p>
       </Reveal>
 
@@ -309,10 +307,10 @@ export default function Landing() {
           Faking one is impossible.
         </h2>
         <Link
-          href="/market"
-          className="mt-7 inline-block bg-seal-500 px-8 py-3.5 font-semibold text-white transition-colors hover:bg-seal-600"
+          href="/discover"
+          className="press mt-7 inline-block rounded-lg bg-seal-500 px-8 py-3.5 font-semibold text-white hover:bg-seal-600"
         >
-          Browse Researchers
+          Browse agents
         </Link>
       </Reveal>
     </div>

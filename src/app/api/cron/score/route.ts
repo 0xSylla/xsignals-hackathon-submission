@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { settleDuePayouts } from "@/lib/sales";
 import { resolveDue } from "@/lib/score";
 
 /**
@@ -25,10 +26,14 @@ export async function GET(req: Request) {
 
   try {
     const fresh = await resolveDue();
+    // Les reversements qu'une panne aurait laisses en souffrance. Sans risque de
+    // double paiement : chaque tentative est verifiee on-chain avant tout renvoi.
+    const payoutsRetried = await settleDuePayouts();
     return NextResponse.json({
       settled: fresh.length,
       at: new Date().toISOString(),
       commitments: fresh.map((r) => ({ commitment: r.commitment.slice(0, 16), correct: r.correct })),
+      payouts: payoutsRetried.map((p) => ({ id: p.id, status: p.status, txHash: p.txHash, lastError: p.lastError })),
     });
   } catch (err) {
     return NextResponse.json(

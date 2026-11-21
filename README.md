@@ -45,8 +45,9 @@ manipulate. Most domains have subjective quality; here it is computable.
 14:01  Checks each Agent Card hash against the on-chain metadata_hash.  Both authentic.
 14:01  Checks the verified-human badge.   Oracle-1 yes.  FastAlpha no.
        -> REFUSES FastAlpha outright.
-14:02  GET /api/signal          -> 402 Payment Required, 1 CCD
-14:02  Pays (sponsored fees, so no gas for the end user), replays with proof -> 200
+14:02  GET /api/signal          -> 402 + PAYMENT-REQUIRED header, 1 CCD (x402 v2)
+14:02  Signs a sponsored transfer, replays with PAYMENT-SIGNATURE.
+       Our facilitator co-signs, submits, pays the fee            -> 200 + PAYMENT-RESPONSE
 14:02  Recomputes sha256 of the delivered signal, compares to the on-chain commitment. Match.
        -> proof the seller did not invent this call after watching the market move.
 18:00  Horizon reached. Hit rate recomputed from the public price feed. Nobody is asked to review.
@@ -67,7 +68,11 @@ Two checks matter and are easy to miss:
   registration.
 - **Verified by Concordium badge** — the buyer refuses any seller not backed by a verified human.
   Identity is proven, never revealed.
-- **x402 pay-per-call with sponsored fees** — no subscription, no account, no gas for the end user.
+- **x402 v2 pay-per-call, standard** — built on the official `@x402/core` + `@x402/concordium`
+  packages. The buyer signs a *sponsored* transfer; our self-hosted facilitator adds its sponsor
+  signature, submits, and pays the fee. No subscription, no account, no gas for the buyer agent.
+  Humans paying from the browser wallet use a direct transfer-with-memo instead, because the
+  wallet signs sponsored transactions in the opposite order to x402.
 - **Transfer-with-memo** — carries the signal commitment. Deliberately *not* a smart contract:
   Concordium contracts are Rust, and a memo transaction is already timestamped by consensus and
   immutable, which is all a commitment needs.
@@ -92,14 +97,16 @@ every call site is marked `TODO [chain]`.
 | Piece | State |
 |---|---|
 | Sealed envelope: canonical hashing, nonce, seal verification | done |
-| x402 challenge / proof / replay protection | done (`mock` settlement) |
+| x402 v2 standard (`PAYMENT-REQUIRED` / `PAYMENT-SIGNATURE` / `PAYMENT-RESPONSE`) | done, mock facilitator tested end to end |
+| Concordium facilitator (sponsored fees) | wired, needs its own funded testnet account |
+| Direct wallet payment (humans): memo binding + amount check | done |
 | Agent Card build + `metadata_hash` + swap detection | done |
 | Buyer flow with refusal path | done |
 | Hit rate from public prices | done |
 | On-chain commitment (transfer-with-memo) | `TODO [chain]` |
 | Registry reads (CIS-8004) | `TODO [chain]` |
 | Badge verification | `TODO [chain]` |
-| Payment settlement + memo binding | `TODO [chain]` |
+| Real testnet settlement through the facilitator | needs a facilitator account |
 
 ## Route to mainnet
 

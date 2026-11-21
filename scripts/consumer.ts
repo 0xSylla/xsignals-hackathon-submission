@@ -8,11 +8,13 @@
  *   4. check the seal: was this call committed BEFORE the market moved?
  */
 import { hasVerifiedBadge } from "../src/lib/badge";
+import { checkConcordiumBadge } from "../src/lib/concordium-mcp";
 import { MODE } from "../src/lib/mode";
 import { fetchAgentCard, findAgents, verifyCardHash } from "../src/lib/registry";
 import { verifySeal, type Signal } from "../src/lib/signal";
-import { mutate } from "../src/lib/store";
-import { encodeProof, pay, type PaymentRequirements } from "../src/lib/x402";
+import { addRefusal } from "../src/lib/store";
+import { microToCcd } from "../src/lib/x402";
+import { buyerClient } from "../src/lib/x402-buyer";
 
 const E = String.fromCharCode(27);
 const dim = (s: string) => `${E}[2m${s}${E}[0m`;
@@ -47,19 +49,34 @@ for (const [i, entry] of entries.entries()) {
     badged === null ? dim("not checked") : badged ? green("YES") : red("NO");
   console.log(`${pad(" verified human")} ${badgeLabel}`);
 
-  if (!cardOk || !badged) {
+  // Le badge officiel : agent enregistre dans CIS-8004, carte bien formee,
+  // empreinte conforme a la chaine. Seulement pour un agent qui existe on-chain.
+  let official: boolean | null = null;
+  if (cardOk && badged && entry.onChain) {
+    const verdict = await checkConcordiumBadge(entry.onChain.tokenAddress);
+    const tests = Object.values(verdict.checks).filter((v) => typeof v === "boolean");
+    official = verdict.badge_valid;
+    console.log(
+      `${pad(" Concordium badge")} ${official ? green("VALID") : red("INVALID")} ${dim(`${tests.filter(Boolean).length}/${tests.length} checks · agent #${entry.onChain.tokenId}`)}`,
+    );
+  }
+
+  if (!cardOk || !badged || official === false) {
     const reason = !cardOk
       ? "agent card altered after registration"
-      : "no verified human behind this agent";
+      : !badged
+        ? "no verified human behind this agent"
+        : "Concordium badge invalid";
     console.log(`  ${red(bold("-> REFUSED"))} ${dim(`(${reason})`)}\n`);
-    mutate(
-      (db) => void db.refusals.push({ at: new Date().toISOString(), agentId: entry.tokenId, reason }),
-    );
+    await addRefusal({ at: new Date().toISOString(), agentId: entry.tokenId, reason });
     continue;
   }
 
   console.log(`  ${green(bold("-> accepted"))}\n`);
-  retained.push({ name: card.name, endpoint: card.services?.signal ?? "", tokenId: entry.tokenId });
+  // Test local uniquement : la carte epinglee on-chain pointe vers la prod.
+  const override = process.env.SIGNAL_ENDPOINT_OVERRIDE;
+  if (override) console.log(red(`  !! endpoint overridden for local testing: ${override}`));
+  retained.push({ name: card.name, endpoint: override || (card.services?.signal ?? ""), tokenId: entry.tokenId });
 }
 
 if (!retained.length) {
@@ -90,24 +107,44 @@ if (!seller || !first) {
 console.log(`${bold(`  buying from ${seller.name}`)}`);
 console.log("");
 
+if (first.status === 204) {
+  console.log(dim(`  nothing live right now. Probing is free, Wallet-Bot comes back later.\n`));
+  process.exit(0);
+}
 if (first.status !== 402) {
   console.log(red(`  expected 402 Payment Required, got ${first.status}\n`));
   process.exit(1);
 }
-const requirements = (await first.json()) as PaymentRequirements;
-const terms = requirements.accepts[0];
-console.log(`${pad(" 402 received")} ${terms.amount} CCD ${dim(`-> ${terms.payTo.slice(0, 16)}...`)}`);
 
-// --- payment ---------------------------------------------------------------
-const proof = await pay(terms);
-console.log(`${pad(" payment")} ${green(proof.txHash)}`);
+// --- the 402, read the standard way: from the PAYMENT-REQUIRED header -------
+const x402 = buyerClient();
+const required = x402.getPaymentRequiredResponse((h) => first.headers.get(h), await first.json());
+const terms = required.accepts[0];
+console.log(
+  `${pad(" 402 received")} ${microToCcd(terms.amount)} CCD ${dim(`-> ${terms.payTo.slice(0, 16)}...  x402 v${required.x402Version}`)}`,
+);
+const sponsor = String(terms.extra?.feePayer ?? "");
+console.log(`${pad(" fees paid by")} ${dim(sponsor ? `${sponsor.slice(0, 16)}... (the seller's facilitator)` : "?")}`);
 
-// --- second call: with the proof -------------------------------------------
-const second = await fetch(seller.endpoint, { headers: { "x-payment": encodeProof(proof) } });
+// --- payment: signed here, sponsored and broadcast by the facilitator ------
+let payload;
+try {
+  payload = await x402.createPaymentPayload(required);
+} catch (err) {
+  console.log(red(`  payment refused on our side: ${err instanceof Error ? err.message : err}\n`));
+  process.exit(1);
+}
+console.log(`${pad(" payment signed")} ${green("yes")} ${dim("(no fee, no broadcast from Wallet-Bot)")}`);
+
+// --- second call: with the signed payment ----------------------------------
+const second = await fetch(seller.endpoint, { headers: x402.encodePaymentSignatureHeader(payload) });
 if (!second.ok) {
   console.log(red(`  rejected by the seller: ${second.status} ${JSON.stringify(await second.json())}\n`));
   process.exit(1);
 }
+const settled = x402.getPaymentSettleResponse((h) => second.headers.get(h));
+console.log(`${pad(" settled")} ${green(settled.transaction)}`);
+
 const { signal, commitment, txHash } = (await second.json()) as {
   signal: Signal;
   commitment: string;

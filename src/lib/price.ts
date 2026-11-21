@@ -4,7 +4,10 @@
  * (verdict). C'est ce qui rend le score calculable par n'importe qui,
  * sans avis d'utilisateur ni note 5 etoiles.
  */
-const BASE = "https://api.binance.com/api/v3";
+// Le miroir public officiel des donnees de marche Binance : memes prix, mais
+// pas de blocage geographique (api.binance.com refuse les IP americaines, ou
+// tournent une partie des fonctions Vercel).
+const BASE = "https://data-api.binance.vision/api/v3";
 
 export async function priceNow(symbol = "ETHUSDT"): Promise<number> {
   const res = await fetch(`${BASE}/ticker/price?symbol=${symbol}`);

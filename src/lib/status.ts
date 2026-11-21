@@ -1,4 +1,5 @@
-import { load } from "./store";
+import type { Commitment } from "./store";
+import type { OpenTrade } from "./trades";
 
 /**
  * L'etat d'un agent a l'instant present.
@@ -10,29 +11,28 @@ import { load } from "./store";
  * emet, pour decider s'il vaut la peine d'etre surveille.
  */
 export type AgentStatus = {
+  /** Un signal est en vente maintenant : trade ouvert dont le prix n'a pas encore fait trop de chemin. */
   live: boolean;
+  /** Trades encore en cours (vendables ou non). */
+  open: number;
   lastIssuedAt: string | null;
-  /** Expiration du signal en cours, s'il y en a un. */
-  liveUntil: string | null;
   /** Cadence observee, pour que le vide soit une information et pas une panne. */
   perDay: number | null;
   total: number;
 };
 
-export function agentStatus(agentId: string, now = Date.now()): AgentStatus {
-  const db = load();
-  const mine = db.commitments
+/**
+ * Calcule depuis des donnees deja chargees : une page en affiche plusieurs.
+ * @param open les trades ouverts, tels que refreshTrades les a constates.
+ */
+export function agentStatus(agentId: string, all: Commitment[], open: OpenTrade[], now = Date.now()): AgentStatus {
+  const mine = all
     .filter((c) => c.agentId === agentId)
     .sort((a, b) => b.issuedAt.localeCompare(a.issuedAt));
+  const running = open.filter((t) => t.commitment.agentId === agentId);
+  const live = running.some((t) => t.state.phase === "pending" || t.state.sellable);
 
-  if (!mine.length) {
-    return { live: false, lastIssuedAt: null, liveUntil: null, perDay: null, total: 0 };
-  }
-
-  const expiryOf = (c: (typeof mine)[number]) =>
-    new Date(c.issuedAt).getTime() + c.horizonHours * 3_600_000;
-
-  const live = mine.find((c) => expiryOf(c) > now);
+  if (!mine.length) return { live: false, open: 0, lastIssuedAt: null, perDay: null, total: 0 };
 
   // Cadence sur la periode reellement couverte, pas sur une fenetre arbitraire.
   const oldest = new Date(mine[mine.length - 1].issuedAt).getTime();
@@ -40,9 +40,9 @@ export function agentStatus(agentId: string, now = Date.now()): AgentStatus {
   const perDay = mine.length > 1 ? mine.length / spanDays : null;
 
   return {
-    live: Boolean(live),
+    live,
+    open: running.length,
     lastIssuedAt: mine[0].issuedAt,
-    liveUntil: live ? new Date(expiryOf(live)).toISOString() : null,
     perDay: perDay ? Math.round(perDay * 10) / 10 : null,
     total: mine.length,
   };

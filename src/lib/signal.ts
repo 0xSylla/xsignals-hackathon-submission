@@ -9,7 +9,12 @@ export type Signal = {
   stopLoss: number;             // sortie si on a tort -- definit l'unite de risque
   takeProfit: number;           // objectif
   confidence: number;           // 0..1
-  horizonHours: number;         // delai d'expiration : au-dela, cloture au marche
+  /**
+   * Ancien modele a echeance fixe. Ignore desormais : un trade se termine a son
+   * stop ou a son objectif. Toujours accepte (il est dans l'empreinte des
+   * signaux deja scelles, et des emetteurs d'avant ce changement l'envoient).
+   */
+  horizonHours?: number;
   issuedAt: string;             // ISO 8601, UTC
   nonce: string;                // hex aleatoire -- voir la note ci-dessous
 };

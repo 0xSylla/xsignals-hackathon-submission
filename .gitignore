@@ -19,6 +19,13 @@ next-env.d.ts
 
 # jamais versionne : cles privees
 .data/*.key
+.data/agent-keys/
 keys/
 
 .vercel
+.env*
+
+# sauvegardes et dossiers temporaires des tests
+.data/db.backup-*.json
+.tmp-*/
+!.env.example

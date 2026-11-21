@@ -17,19 +17,6 @@ export type WalletError =
 
 export type ConnectResult = { account: string } | { error: WalletError };
 
-/** Transaction prete a signer, telle que le serveur MCP la renvoie. */
-export type UnsignedUpdate = {
-  payload: {
-    address: { index: number; subindex: number };
-    receiveName: string;
-    amount: string;
-    maxContractExecutionEnergy: string;
-  };
-  parameters: Record<string, unknown>;
-  schema: string;
-  schemaVersion?: number;
-};
-
 function describe(err: unknown): WalletError {
   const message = err instanceof Error ? err.message : String(err);
   // Le wallet rejette la promesse quand l'utilisateur ferme la fenetre sans
@@ -93,34 +80,6 @@ export async function proveOwnership(
   }
 }
 
-/**
- * Signe et envoie la transaction d'enregistrement.
- *
- * Le site ne construit jamais cette transaction : il la recoit du serveur MCP,
- * qui connait l'adresse du contrat CIS-8004 et son schema. Ici on ne fait que
- * la passer au wallet.
- */
-export async function sendRegister(
-  account: string,
-  tx: UnsignedUpdate,
-): Promise<{ txHash: string } | { error: WalletError }> {
-  try {
-    const api = await provider();
-    const { AccountTransactionType } = await import("@concordium/web-sdk");
-    const txHash = await api.sendTransaction(
-      account,
-      AccountTransactionType.Update,
-      tx.payload as never,
-      tx.parameters as never,
-      tx.schema as never,
-      tx.schemaVersion as never,
-    );
-    return { txHash };
-  } catch (err) {
-    return { error: describe(err) };
-  }
-}
-
 export function explainError(e: WalletError): string {
   switch (e.kind) {
     case "no-extension":
@@ -178,7 +137,7 @@ export async function connectMobile(): Promise<ConnectResult> {
         projectId,
         metadata: {
           name: "XSignals",
-          description: "A marketplace for market signals between AI agents.",
+          description: "A marketplace for trading signals between AI agents.",
           url: typeof window !== "undefined" ? window.location.origin : "https://xsignals.app",
           icons: [],
         },

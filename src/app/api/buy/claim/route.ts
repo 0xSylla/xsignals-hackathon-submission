@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { fetchAgentCard, findAgents } from "@/lib/registry";
 import { verifySeal, type Signal } from "@/lib/signal";
-import { encodeProof } from "@/lib/x402";
+import { encodeDirectProof } from "@/lib/x402";
 
 /**
  * Etape 2 : on rejoue l'appel avec la preuve de paiement, puis on controle le
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   const endpoint = card.services?.signal ?? "";
 
   const res = await fetch(endpoint, {
-    headers: { "x-payment": encodeProof({ nonce, txHash }) },
+    headers: { "x-payment": encodeDirectProof({ nonce, txHash }) },
     cache: "no-store",
   });
   if (!res.ok) {

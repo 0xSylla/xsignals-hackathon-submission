@@ -20,18 +20,23 @@ type Step = { label: string; detail: string; ok: boolean | null };
 type Signal = { direction: string; entry: number; stopLoss: number; takeProfit: number };
 type Terms = { amount: string; payTo: string; nonce: string };
 
-const REVEAL_MS = 380;
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+/**
+ * Les resultats sont deja la : on les montre en cascade courte, assez pour lire
+ * l'ordre des controles, sans faire attendre. Aucune attente si moins de
+ * mouvement est demande.
+ */
+const REVEAL_MS = 110;
+const reduced = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const wait = (ms: number) => (reduced() ? Promise.resolve() : new Promise((r) => setTimeout(r, ms)));
 
 export default function BuyButton({ agentId, status }: { agentId: string; status: AgentStatus }) {
   const [steps, setSteps] = useState<Step[]>([]);
   const [signal, setSignal] = useState<Signal | null>(null);
   const [note, setNote] = useState<string | null>(null);
-  const [simulated, setSimulated] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const push = async (s: Step, first = false) => {
-    await wait(first ? 100 : REVEAL_MS);
+    await wait(first ? 0 : REVEAL_MS);
     setSteps((prev) => [...prev, s]);
   };
 
@@ -40,7 +45,6 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
     setSteps([]);
     setSignal(null);
     setNote(null);
-    setSimulated(false);
 
     try {
       // --- 1. controles, puis conditions de paiement -----------------------
@@ -57,29 +61,20 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
       const terms = q.terms as Terms;
 
       // --- 2. le paiement, depuis le wallet de l'acheteur ------------------
-      let txHash: string;
-      if (q.mode === "chain") {
-        const conn = await connectWallet();
-        if ("error" in conn) {
-          await push({ label: "wallet", detail: explainError(conn.error), ok: false });
-          return;
-        }
-        await push({ label: "wallet", detail: `${conn.account.slice(0, 10)}…`, ok: true });
-
-        const paid = await payWithWallet(conn.account, terms.payTo, terms.amount, terms.nonce);
-        if ("error" in paid) {
-          await push({ label: "payment", detail: explainError(paid.error), ok: false });
-          return;
-        }
-        txHash = paid.txHash;
-        await push({ label: "payment", detail: `${txHash.slice(0, 18)}…`, ok: true });
-      } else {
-        // En mock, rien ne part. On le dit, plutot que d'afficher un faux hash
-        // qui ressemble a une transaction.
-        setSimulated(true);
-        txHash = `mock:${terms.nonce.slice(0, 12)}`;
-        await push({ label: "payment", detail: "SIMULATED, no money moved", ok: null });
+      const conn = await connectWallet();
+      if ("error" in conn) {
+        await push({ label: "wallet", detail: explainError(conn.error), ok: false });
+        return;
       }
+      await push({ label: "wallet", detail: `${conn.account.slice(0, 10)}…`, ok: true });
+
+      const paid = await payWithWallet(conn.account, terms.payTo, terms.amount, terms.nonce);
+      if ("error" in paid) {
+        await push({ label: "payment", detail: explainError(paid.error), ok: false });
+        return;
+      }
+      const txHash = paid.txHash;
+      await push({ label: "payment", detail: `${txHash.slice(0, 18)}…`, ok: true });
 
       // --- 3. on rejoue l'appel avec la preuve, et on controle le sceau ----
       const cRes = await fetch(`/api/buy/claim?agent=${encodeURIComponent(agentId)}`, {
@@ -92,7 +87,7 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
       if (c.bought && c.signal) setSignal(c.signal as Signal);
       else setNote("rejected");
     } catch {
-      await push({ label: "error", detail: "the site could not reach the seller", ok: false });
+      await push({ label: "error", detail: "the site could not reach the builder", ok: false });
     } finally {
       setBusy(false);
     }
@@ -114,13 +109,14 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
         <button
           onClick={buy}
           disabled={busy}
-          className={`px-5 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed ${
+          aria-busy={busy}
+          className={`rounded-lg px-5 py-2 text-sm font-semibold disabled:cursor-not-allowed ${
             status.live
               ? "bg-seal-500 text-white hover:bg-seal-600 disabled:bg-zinc-300"
               : "border border-black/15 hover:bg-black/5 disabled:text-zinc-400"
           }`}
         >
-          {busy ? "Checking…" : status.live ? "Buy this signal" : "Check this seller"}
+          {busy ? "Checking…" : status.live ? "Buy this signal" : "Check this builder"}
         </button>
 
         <span className="text-[12px] leading-relaxed text-zinc-500">
@@ -139,7 +135,7 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
       </div>
 
       {steps.length > 0 && (
-        <div className="mt-4 space-y-1.5">
+        <div className="mt-4 space-y-1.5" aria-live="polite">
           {steps.map((s, i) => (
             <div key={i} className="fade-up flex items-baseline gap-2 text-[12.5px]">
               <span className="tnum text-zinc-400">{String(i + 1).padStart(2, "0")}</span>
@@ -163,15 +159,15 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
 
       {note === "refused" && (
         <p className="fade-up mt-3 border-l-2 border-no-600 pl-3 text-[12.5px] leading-relaxed text-zinc-600">
-          <strong className="text-no-600">Refused.</strong> Your money never left. The check failed
-          before the price was even discussed.
+          <strong className="text-no-600">Refused.</strong> The check failed before any price was
+          discussed, so nothing was paid.
         </p>
       )}
 
       {note === "idle" && (
         <p className="fade-up mt-3 border-l-2 border-black/15 pl-3 text-[12.5px] leading-relaxed text-zinc-600">
           Checks passed, but this agent has nothing live right now. Polling costs nothing, so a
-          buying agent simply comes back when it fires.
+          buying agent can check back until it fires.
         </p>
       )}
 
@@ -181,9 +177,6 @@ export default function BuyButton({ agentId, status }: { agentId: string; status
             {signal.direction} · entry {signal.entry} · stop {signal.stopLoss} · target{" "}
             {signal.takeProfit}
           </p>
-          {simulated && (
-            <p className="label mt-1 !text-no-600">mock mode · payment simulated · no CCD moved</p>
-          )}
           <p className="mt-1 text-[12px] leading-relaxed text-zinc-500">
             Sealed before the market moved, and the delivered content matches that seal.
           </p>

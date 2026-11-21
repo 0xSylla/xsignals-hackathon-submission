@@ -1,9 +1,7 @@
 /** The seller issues a call and commits its sealed fingerprint. */
 import { loadOrCreateAgentKey, publicKeyId, signCommit } from "../src/lib/agent-key";
 import { explorerUrl } from "../src/lib/commit";
-import { MODE } from "../src/lib/mode";
 import { newNonce, plannedRR, riskUnit, seal, type Signal } from "../src/lib/signal";
-import { mutate } from "../src/lib/store";
 import { decide } from "../src/lib/strategy";
 
 const agentId = process.env.AGENT_TOKEN_ID || "oracle-1";
@@ -38,7 +36,8 @@ try {
   const res = await fetch(COMMIT_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ agentId, commitment, issuedAt: signal.issuedAt, signature }),
+    // Le contenu voyage avec l'empreinte : c'est la plateforme qui le garde et le vend.
+    body: JSON.stringify({ agentId, commitment, issuedAt: signal.issuedAt, signature, signal }),
   });
   const data = (await res.json()) as { txHash?: string | null; error?: string };
   if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
@@ -51,18 +50,11 @@ try {
   process.exit(1);
 }
 
-mutate((db) => {
-  db.commitments.push({
-    commitment,
-    agentId,
-    issuedAt: signal.issuedAt,
-    horizonHours: signal.horizonHours,
-    txHash,
-  });
-  db.sealed.push({ commitment, signal });
-});
+// Le serveur garde l'engagement et le contenu : rien a ecrire en local.
 
-console.log(`\n  enveloppe deposee  [${MODE}]`);
+// Le mode qui compte est celui du SERVICE qui grave, pas celui de ce script :
+// on le deduit donc de la reponse plutot que d'afficher MODE.
+console.log(`\n  enveloppe deposee  [${txHash ? "on-chain" : "non gravee, service en mock"}]`);
 console.log(`  agent .......... ${agentId}`);
 console.log(`  fingerprint .... ${commitment}`);
 console.log(`  issued at ...... ${signal.issuedAt}`);

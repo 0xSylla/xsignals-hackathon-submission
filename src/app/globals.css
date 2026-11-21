@@ -8,23 +8,91 @@
   /* etats semantiques : verifie / ecarte */
   --color-ok-600: #15803d;
   --color-no-600: #b91c1c;
+
+  /* Police systeme : elle porte deja le dimensionnement optique et les tables
+     d'approche de la plateforme (SF sur Apple, Segoe UI Variable sur Windows). */
+  --font-sans: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Helvetica Neue",
+    Arial, sans-serif;
+}
+
+/*
+ * Les ressorts d'Apple, traduits en courbes CSS (echantillonnees depuis la
+ * solution exacte de l'oscillateur amorti) :
+ *   --spring        amortissement 1.0, reponse 0.4 s : pas de depassement. Le defaut.
+ *   --spring-bouncy amortissement 0.8, reponse 0.4 s : un leger depassement, reserve
+ *                   a ce qui a de l'elan (le tampon qui frappe).
+ * Un ressort n'a pas de "duree" ; ces durees sont le temps qu'il met a se poser.
+ */
+:root {
+  --spring: linear(0, 0.0432, 0.1402, 0.2575, 0.3764, 0.4867, 0.584, 0.667, 0.7361, 0.7925, 0.838, 0.8743, 0.9029,
+    0.9254, 0.9428, 0.9564, 0.9668, 0.9748, 0.9809, 0.9856, 0.9892, 0.9918, 0.9939, 0.9954, 1);
+  --spring-duration: 500ms;
+  --spring-bouncy: linear(0, 0.0417, 0.1406, 0.2666, 0.3993, 0.5257, 0.6387, 0.7348, 0.8134, 0.8753, 0.9223,
+    0.9567, 0.9809, 0.997, 1.0069, 1.0124, 1.0148, 1.0151, 1.0141, 1.0124, 1.0105, 1.0085, 1.0066, 1.005,
+    1.0036, 1.0025, 1.0016, 1.001, 1.0005, 1.0002, 1);
+  --spring-bouncy-duration: 600ms;
+
+  /* Le DETAILS d'une FAQ peut s'animer jusqu'a sa hauteur naturelle. */
+  interpolate-size: allow-keywords;
+  /* Pas de delai de double-tape sur mobile : la reponse part au premier contact. */
+  touch-action: manipulation;
+}
+
+html {
+  /* Les ancres (#how, #seal) ne doivent pas finir sous la barre collante. */
+  scroll-padding-top: 4.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
 }
 
 body {
   background: #fafafa;
   color: #18181b;
+  font-family: var(--font-sans);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-seal-500) 22%, transparent);
+}
+
+/*
+ * Typographie : l'approche depend de la taille. Les grands titres se resserrent
+ * (les lettres s'ecartent a l'oeil en grandissant), le texte courant reste a 0,
+ * les petits labels s'ouvrent un peu. L'interlignage suit l'inverse.
+ */
+h1,
+h2 {
+  text-wrap: balance;
+  font-feature-settings: "kern";
+}
+h1 {
+  letter-spacing: -0.03em;
+}
+h2 {
+  letter-spacing: -0.022em;
+}
+p,
+li,
+dd {
+  text-wrap: pretty;
 }
 
 /* Chiffres et empreintes : monospace tabulaire */
 .tnum {
   font-variant-numeric: tabular-nums;
-  font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
 }
 
-/* Micro-label en majuscules, style technique */
+/* Micro-label en majuscules : petit texte, approche positive. */
 .label {
-  font-family: ui-monospace, "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
-  font-size: 11px;
+  font-family: ui-monospace, "SF Mono", "Cascadia Mono", "Segoe UI Mono", Menlo, monospace;
+  font-size: 0.6875rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: #71717a;
@@ -36,34 +104,154 @@ body {
   background: var(--color-seal-500);
 }
 
+/* ------------------------------------------------------------------------- */
+/* Reponse : le retour visuel part a l'appui, pas au relachement.             */
+/* ------------------------------------------------------------------------- */
+button,
+.press {
+  transition-property: color, background-color, border-color, opacity, transform;
+  transition-duration: 150ms, 150ms, 150ms, 150ms, var(--spring-duration);
+  transition-timing-function: ease-out, ease-out, ease-out, ease-out, var(--spring);
+}
+button:not(:disabled):active,
+.press:active {
+  transform: scale(0.97);
+  transition-duration: 100ms;
+  transition-timing-function: ease-out;
+}
+
+/* Le focus clavier se voit, toujours ; la souris n'en declenche pas. */
+:focus-visible {
+  outline: 2px solid var(--color-seal-500);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------------- */
+/* Materiau : la barre du haut flotte au-dessus du contenu qui defile.         */
+/* ------------------------------------------------------------------------- */
+.chrome {
+  background: rgb(250 250 250 / 0.72);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  /* Pas de filet dur : un bord apparait seulement quand du contenu passe dessous. */
+  box-shadow: 0 1px 0 rgb(0 0 0 / 0);
+  transition: box-shadow 200ms ease-out;
+}
+.chrome[data-scrolled="true"] {
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.08),
+    0 8px 24px -16px rgb(0 0 0 / 0.18);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .chrome {
+    background: #fafafa;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+@media (prefers-contrast: more) {
+  .chrome {
+    background: #fff;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: 0 1px 0 #000 !important;
+  }
+}
+
+/* ------------------------------------------------------------------------- */
+/* Mouvement                                                                  */
+/* ------------------------------------------------------------------------- */
+
 /* Apparition au defilement : cachee jusqu'a .revealed */
 .reveal {
   opacity: 0;
-  transform: translateY(18px);
-  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform: translateY(14px);
+  transition:
+    opacity 400ms ease-out,
+    transform var(--spring-duration) var(--spring);
 }
 .reveal.revealed {
   opacity: 1;
   transform: none;
 }
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.fade-up {
+  animation: fade-up var(--spring-duration) var(--spring) both;
+}
+
+/* Le tampon "REFUSE" du hero : il frappe, donc il a de l'elan. */
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.5) rotate(-8deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(-8deg);
+  }
+}
+.stamp {
+  animation: stamp var(--spring-bouncy-duration) var(--spring-bouncy) both;
+}
+
+/* Une reponse de FAQ s'ouvre depuis sa question, et se referme vers elle. */
+details::details-content {
+  block-size: 0;
+  overflow-y: clip;
+  transition:
+    block-size var(--spring-duration) var(--spring),
+    content-visibility var(--spring-duration) allow-discrete;
+}
+details[open]::details-content {
+  block-size: auto;
+}
+summary {
+  list-style: none;
+}
+summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Moins de mouvement ne veut pas dire moins de retour : des fondus courts. */
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
     transform: none;
     transition: none;
   }
+  .fade-up,
+  .stamp {
+    animation-name: fade-in;
+    animation-duration: 150ms;
+    animation-timing-function: ease-out;
+  }
+  .stamp {
+    transform: rotate(-8deg);
+  }
+  button:not(:disabled):active,
+  .press:active {
+    transform: none;
+    opacity: 0.85;
+  }
+  details::details-content {
+    transition: none;
+  }
 }
-
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(8px); }
-  to   { opacity: 1; transform: translateY(0); }
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
-.fade-up { animation: fade-up 0.4s ease-out both; }
-
-/* Le tampon "REFUSE" du hero */
-@keyframes stamp {
-  0%   { opacity: 0; transform: scale(1.6) rotate(-8deg); }
-  60%  { opacity: 1; transform: scale(0.96) rotate(-8deg); }
-  100% { opacity: 1; transform: scale(1) rotate(-8deg); }
-}
-.stamp { animation: stamp 0.45s cubic-bezier(0.2, 0.8, 0.3, 1) both; }
