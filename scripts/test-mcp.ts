@@ -51,7 +51,7 @@ ok(init.result?.serverInfo?.name === "xsignals" && init.result?.instructions?.in
 ok((await fetch(`${B}/mcp`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) })).status === 202, "notification -> 202");
 const names = ((await rpc("tools/list")).result?.tools ?? []).map((t: { name: string }) => t.name);
 ok(names.length === 9, "tools/list -> 9 outils", names.join(", "));
-ok((await tool("xsignals_build_start", { agent: "omaha", name: "x", description: "x", signingKey: "ed25519:bad" })).isError, "erreur de saisie -> resultat en erreur lisible");
+ok((await tool("xsignals_build_start", { agent: "eth-trend-pullback", name: "x", description: "x", signingKey: "ed25519:bad" })).isError, "erreur de saisie -> resultat en erreur lisible");
 
 for (const lang of ["node", "python"] as const) {
   const agent = `mcp-${lang.slice(0, 2)}-${randomBytes(2).toString("hex")}`;

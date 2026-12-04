@@ -12,10 +12,8 @@ next-env.d.ts
 .data/agents/
 .data/archive-pre-rr.json
 
-# ...mais les fixtures du registre le sont : le dashboard les lit au runtime,
-# et sur Vercel il n'y a pas de disque pour les regenerer.
-!.data/registry.mock.json
-!.data/badges.mock.json
+# ...mais la liste des agents on-chain l'est : le dashboard la lit au runtime.
+!.data/registry.chain.json
 
 # jamais versionne : cles privees
 .data/*.key

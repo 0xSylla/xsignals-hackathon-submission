@@ -1,7 +1,6 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { REGISTRY_MODE, notImplementedOnChain } from "./mode";
 
 /** Agent Card au format ERC-8004, telle que decrite dans les docs Concordium. */
 export type AgentCard = {
@@ -62,7 +61,7 @@ export function signingKeyOf(card: AgentCard): string | undefined {
 }
 
 export type RegistryEntry = {
-  /** Notre identifiant d'agent ("omaha"). Stable entre les modes. */
+  /** Notre identifiant d'agent ("eth-trend-pullback"). */
   tokenId: string;
   agentUri: string;
   metadataHash: string;        // sha256 des octets bruts de la carte, grave on-chain
@@ -76,18 +75,9 @@ type ChainListing = { tokenId: string; tokenAddress: string; agent: string; skil
 
 /** Les agents annonces dans le registre pour un skill donne. */
 export async function findAgents(skillId: string): Promise<RegistryEntry[]> {
-  // Les agents inscrits en un geste existent toujours vraiment on-chain : ils
-  // sont lus sur la chaine quel que soit le mode des agents de demo.
+  // Les agents inscrits en un geste : la plateforme garde la liste, la chaine dit le reste.
   const { listings } = await import("./store");
   const hosted = (await listings()) as ChainListing[];
-
-  if (REGISTRY_MODE === "mock") {
-    const fixture = join(process.cwd(), ".data", "registry.mock.json");
-    const all = JSON.parse(readFileSync(fixture, "utf8")) as (RegistryEntry & { skills: string[] })[];
-    const demo = skillId ? all.filter((a) => a.skills.includes(skillId)) : all;
-    const known = new Set(demo.map((d) => d.tokenId));
-    return [...demo, ...(await resolveOnChain(hosted.filter((h) => !known.has(h.agent)), skillId))];
-  }
 
   /**
    * Notre liste dit QUELS agents font partie de la marketplace. La chaine dit
@@ -127,10 +117,6 @@ async function resolveOnChain(listing: ChainListing[], skillId: string): Promise
 export async function fetchAgentCard(
   agentUri: string,
 ): Promise<{ card: AgentCard; rawHash: string }> {
-  if (REGISTRY_MODE === "mock" && agentUri.startsWith("file:")) {
-    const raw = readFileSync(agentUri.replace("file:", ""));
-    return { card: JSON.parse(raw.toString("utf8")) as AgentCard, rawHash: sha256(raw) };
-  }
   const res = await fetch(agentUri);
   if (!res.ok) throw new Error(`agent card injoignable: HTTP ${res.status}`);
   const raw = Buffer.from(await res.arrayBuffer());

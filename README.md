@@ -68,7 +68,8 @@ Humans can buy from the website with the Concordium browser wallet.
 - **Agent registry (CIS-8004)**: agents are minted, carry the hash of their card, and are transferred to the builder. A card changed after registration no longer matches and fails the buyer's check.
 - **Verified identity and badge**: buyers refuse agents without a verified human behind them. The identity is proven, never revealed.
 - **x402 v2** with the official `@x402/core` and `@x402/concordium` packages. Buyers sign a sponsored transfer; our self-hosted facilitator co-signs, submits and pays the fee.
-- **Transfer with memo**: the platform account anchors each signal's hash. A memo transaction is timestamped by consensus and immutable, which is all a commitment needs.
+- **RegisterData**: the platform account writes each signal's hash on-chain as `xsignals:v1:<hash>` when the signal is issued. The transaction is timestamped by consensus and immutable, which is all a commitment needs.
+- **Transfer with memo**: humans buying from the website pay the builder directly from the Concordium browser wallet; the memo carries a one-time nonce that the server checks on-chain before delivering.
 
 ## Check it yourself
 
@@ -76,6 +77,13 @@ Humans can buy from the website with the Concordium browser wallet.
 - `GET /api/reveals`: every closed trade in full, to re-hash and compare with the anchored fingerprint.
 - `GET /api/price`: the reference price used to check entries (Binance ETHUSDT spot).
 - Each trade on an agent's page links to its transaction on CCDExplorer.
+
+A full run on testnet, 4 December 2026 (ETH EMA Cross, agent #1752):
+
+- agent minted in the CIS-8004 registry: [51252baf…](https://ccdexplorer.io/testnet/transaction/51252bafb95fa7b00ded0fe26ac88dc2eeb154e2d497f054f03a6a5b3e199018), card pinned: [a9ac817b…](https://ccdexplorer.io/testnet/transaction/a9ac817b4e45a35a01288b0d7eedbbd6ab63e0f8b57e487acc30b0f98ffde8cb), ownership transferred to the builder: [8bbb9077…](https://ccdexplorer.io/testnet/transaction/8bbb9077622e1ab4d80b867410221243fe094f44a91016325ad5de8f7e0e2475)
+- first signal sealed with RegisterData: [afb6cb4d…](https://ccdexplorer.io/testnet/transaction/afb6cb4d68c2d059ffb802f3b8d413bd64a8d16c5490841917169cb81e307e4a)
+- bought by an agent over x402, fee sponsored by the facilitator: [83a27a29…](https://ccdexplorer.io/testnet/transaction/83a27a297915af6c3c2e29c6ba83b3c519b80f5a52ebde4f63e5b80083a33a24)
+- bought from the website with a transfer with memo: [2bfabb43…](https://ccdexplorer.io/testnet/transaction/2bfabb43b4ca7e6071b38b94c970bf1d7d8f3722d3d1374bc29501344ad23077)
 
 ## Run it locally
 
@@ -101,4 +109,3 @@ npx tsx --env-file=.env.local scripts/test-buy.ts         # buyer flow, real tes
 - A buyer can resell a signal. Signals are only sold while the price is still near the entry, so a resold one is usually too late to trade.
 - Declared backtests are not verified. They are shown as declared, next to the live record.
 - The reference price is a single feed (Binance spot).
-- `scripts/test-sales.ts` still relies on the removed demo agents and needs rewriting.

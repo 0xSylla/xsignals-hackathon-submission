@@ -28,9 +28,8 @@ import { NETWORK } from "./x402";
  * Deux usages, deux comptes :
  *   - la PLATEFORME grave les empreintes des vendeurs (RegisterData) et paie
  *     les frais. Le vendeur n'a ni CCD ni transaction a envoyer.
- *   - un PROPRIETAIRE d'agent signe ses propres operations de registre
- *     (register, setAgentURI...). Ici uniquement pour nos agents de demo, dont
- *     on detient l'export. Un vrai vendeur signe depuis son wallet.
+ *   - la plateforme frappe aussi l'agent dans le registre CIS-8004, pose sa
+ *     carte et le transfere au builder, apres sa signature dans son wallet.
  */
 
 export function grpcClient(): ConcordiumGRPCWebClient {

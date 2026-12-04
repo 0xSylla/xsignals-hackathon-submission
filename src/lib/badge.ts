@@ -1,6 +1,3 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { BADGE_MODE } from "./mode";
 
 /**
  * "Un humain verifie est derriere ce compte" -- sans jamais reveler QUI.
@@ -38,25 +35,6 @@ function stillValid(validTo?: string): boolean {
   const now = new Date();
   const current = now.getUTCFullYear() * 100 + (now.getUTCMonth() + 1);
   return Number(validTo) >= current;
-}
-
-/** Les comptes de demo, pour que le cas negatif du scenario reste jouable. */
-function demoOverlay(account: string): BadgeResult | null {
-  if (BADGE_MODE !== "mock") return null;
-  try {
-    const fixture = join(process.cwd(), ".data", "badges.mock.json");
-    const badged = JSON.parse(readFileSync(fixture, "utf8")) as string[];
-    if (badged.includes(account)) return { status: "verified", ipIdentity: -1 };
-    // Les comptes de demo non badges sont des placeholders qui n'existent pas
-    // on-chain : on les refuse explicitement plutot que d'interroger le noeud
-    // pour rien.
-    if (account.startsWith("3FASTALPHA") || account.startsWith("3ORACLE")) {
-      return { status: "unverified", reason: "demo account with no identity" };
-    }
-  } catch {
-    /* pas de fixture : on passe a la vraie lecture */
-  }
-  return null;
 }
 
 /** La vraie lecture : le compte, ses credentials, son Identity Provider. */
@@ -113,7 +91,7 @@ async function fromChain(account: string): Promise<BadgeResult> {
 }
 
 export async function checkBadge(account: string): Promise<BadgeResult> {
-  return demoOverlay(account) ?? (await fromChain(account));
+  return fromChain(account);
 }
 
 /** Forme booleenne, pour l'acheteur qui n'a qu'une decision a prendre. */

@@ -8,11 +8,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "emit": "tsx scripts/emit-signal.ts",
-    "buy": "tsx scripts/consumer.ts",
-    "score": "tsx scripts/score-all.ts",
-    "register": "tsx scripts/register-agent.ts",
-    "demo:reset": "tsx scripts/demo-reset.ts"
+    "score": "tsx scripts/score-all.ts"
   },
   "dependencies": {
     "@concordium/browser-wallet-api-helpers": "^3.3.0",

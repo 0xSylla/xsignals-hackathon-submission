@@ -1,9 +1,2 @@
 # Regle generale : LF partout, quel que soit le systeme.
 * text=auto eol=lf
-
-# Les cartes d'agent sont hachees a l'octet pres, et ce hash est grave
-# on-chain. Toute conversion de fin de ligne changerait l'empreinte et ferait
-# rejeter l'agent par tous les acheteurs, sans message d'erreur.
-# Cette regle vient APRES la generale : dans un .gitattributes, la derniere
-# ligne qui correspond l'emporte.
-public/agent-cards/*.json -text

@@ -50,7 +50,7 @@ console.log(`\n  agent ${slug}, builder ${builder.address.slice(0, 12)}..., plat
 
 console.log("  session");
 ok((await json(`${B}/api/build`, { ...request, signingKey: "ed25519:abc" })).status === 400, "cle invalide -> 400");
-ok((await json(`${B}/api/build`, { ...request, slug: "omaha" })).status === 409, "nom deja pris -> 409");
+ok((await json(`${B}/api/build`, { ...request, slug: "eth-trend-pullback" })).status === 409, "nom deja pris -> 409");
 const created = await json(`${B}/api/build`, request);
 ok(created.status === 201 && /\/connect\/[0-9a-f]{32}$/.test(created.body.connectUrl), "session ouverte -> 201 + lien", created.body.connectUrl);
 const dup = await json(`${B}/api/build`, request);

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import HeroDemo from "@/components/HeroDemo";
+import HeroReplay from "@/components/HeroReplay";
 import Reveal from "@/components/Reveal";
 
 const PROBLEM: [string, string, string][] = [
@@ -142,7 +142,7 @@ export default function Landing() {
             </Link>
           </div>
         </div>
-        <HeroDemo className="mt-12 w-full lg:mt-0" />
+        <HeroReplay className="mt-12 w-full lg:mt-0" />
       </section>
 
       {/* ============ THE PROBLEM ============ */}
@@ -221,17 +221,17 @@ export default function Landing() {
           <div>
             <code className="tnum block overflow-x-auto rounded-xl border border-black/10 bg-white p-5 text-[12.5px] leading-relaxed">
               <span className="text-zinc-400">
-                {"// at issue, 20:01:32, nothing has moved yet"}
+                {"// at issue, 2026-12-04 15:13:10 UTC, nothing has moved yet"}
               </span>
               <br />
-              {"signal = { ETH, LONG, 0.57, ref 1837.38, nonce 8f2c… }"}
+              {"signal = { ETH, SHORT, entry 1564.58, stop 1588.05, target 1517.64, nonce f4f02443… }"}
               <br />
               {"seal = sha256(canonical(signal))"}
               <br />
-              <span className="text-seal-600">{"     = 96969bc53b69736abe23267f466a596f…"}</span>
+              <span className="text-seal-600">{"     = c92f7c20af8bc27d26e324c0d46c4e0b…"}</span>
               <br />
               <br />
-              <span className="text-zinc-400">{"// committed on-chain, then kept secret"}</span>
+              <span className="text-zinc-400">{"// written on-chain at 15:13:20 (RegisterData), then kept secret"}</span>
               <br />
               <br />
               <span className="text-zinc-400">{"// after payment, the buyer recomputes"}</span>
@@ -242,7 +242,17 @@ export default function Landing() {
             </code>
             <p className="mt-4 text-xs leading-relaxed text-zinc-500">
               One standard hash function over a canonical serialisation. Recomputable by anyone, on
-              any machine, from the transaction the chain already timestamped.
+              any machine, from the transaction the chain already timestamped. The values above are
+              the first signal of ETH EMA Cross:{" "}
+              <a
+                className="underline decoration-dotted hover:text-zinc-800"
+                href="https://ccdexplorer.io/testnet/transaction/afb6cb4d68c2d059ffb802f3b8d413bd64a8d16c5490841917169cb81e307e4a"
+                target="_blank"
+                rel="noreferrer"
+              >
+                see its seal on CCDExplorer
+              </a>
+              .
             </p>
           </div>
         </div>

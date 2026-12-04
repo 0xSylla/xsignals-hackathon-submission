@@ -1,22 +1,19 @@
 export type Mode = "mock" | "chain";
 
 /**
- * mock  : tout tourne en local, sans Concordium. Permet de developper et de
- *         filmer le flow complet des aujourd'hui.
- * chain : vraies lectures du registre CIS-8004, vrai badge, vrai paiement.
+ * chain : the default, and what the live deployment runs. Real transactions on
+ *         Concordium: x402 payments verified on-chain, seals written with
+ *         RegisterData.
+ * mock  : local development and offline tests only, without a funded account.
+ *         Must be asked for explicitly (XSIGNALS_MODE=mock).
  *
- * UN INTERRUPTEUR PAR PIECE, et c'est important.
+ * The CIS-8004 registry and the identity badge are always read on-chain, in
+ * every mode.
  *
- * Au debut il n'y en avait qu'un, global. Resultat : le controle d'identite
- * et le paiement etaient deja branches sur la chaine, mais inaccessibles --
- * parce que le flux commence par lire le registre, qui lui attend l'ouverture
- * de l'endpoint MCP. Une seule piece manquante tenait les trois autres en
- * otage, et rien de reel n'etait testable.
- *
- * Chaque morceau a donc son propre reglage, et retombe sur XSIGNALS_MODE s'il
- * n'est pas precise.
+ * Payments and seals each have their own switch, which falls back to
+ * XSIGNALS_MODE when it is not set.
  */
-export const MODE: Mode = process.env.XSIGNALS_MODE === "chain" ? "chain" : "mock";
+export const MODE: Mode = process.env.XSIGNALS_MODE === "mock" ? "mock" : "chain";
 
 function pick(name: string): Mode {
   const v = process.env[name];
@@ -25,22 +22,8 @@ function pick(name: string): Mode {
   return MODE;
 }
 
-/** Lecture du registre CIS-8004. Bloque tant que l'endpoint MCP n'est pas ouvert. */
-export const REGISTRY_MODE: Mode = pick("XSIGNALS_REGISTRY");
-
-/** Badge "humain verifie". Deja fonctionnel sur la chaine. */
-export const BADGE_MODE: Mode = pick("XSIGNALS_BADGE");
-
 /** Paiement x402 et sa verification on-chain. */
 export const PAYMENT_MODE: Mode = pick("XSIGNALS_PAYMENTS");
 
 /** Gravure de l'empreinte. Demande la cle de la plateforme. */
 export const COMMIT_MODE: Mode = pick("XSIGNALS_COMMIT");
-
-export function notImplementedOnChain(what: string): never {
-  throw new Error(
-    `[chain] ${what} n'est pas encore branche sur Concordium.\n` +
-      `  -> voir le TODO dans le fichier correspondant.\n` +
-      `  -> en attendant : XSIGNALS_MODE=mock`,
-  );
-}

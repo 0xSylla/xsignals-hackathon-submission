@@ -139,10 +139,10 @@ export function parseRequest(body: Record<string, unknown>): SessionRequest {
   };
 }
 
-/** Les slugs deja pris par les agents de demo, en fichier. */
-function demoSlugs(): Set<string> {
+/** Les slugs deja pris par les agents listes on-chain, en fichier. */
+function listedSlugs(): Set<string> {
   const out = new Set<string>();
-  for (const f of ["registry.mock.json", "registry.chain.json"]) {
+  for (const f of ["registry.chain.json"]) {
     const p = join(process.cwd(), ".data", f);
     if (!existsSync(p)) continue;
     for (const e of JSON.parse(readFileSync(p, "utf8")) as { tokenId: string; agent?: string }[]) {
@@ -153,7 +153,7 @@ function demoSlugs(): Set<string> {
 }
 
 export async function createSession(req: SessionRequest, baseUrl: string): Promise<Session> {
-  if (demoSlugs().has(req.slug) || (await listings()).some((l) => l.agent === req.slug)) {
+  if (listedSlugs().has(req.slug) || (await listings()).some((l) => l.agent === req.slug)) {
     throw new OnboardError(`the name "${req.slug}" is already taken`, 409);
   }
 
