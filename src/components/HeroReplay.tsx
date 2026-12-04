@@ -53,7 +53,7 @@ export default function HeroReplay({ className = "" }: { className?: string }) {
         role="img"
       >
         <div className="flex items-center justify-between border-b border-black/10 px-4 py-2.5">
-          <span className="label">Buyer agent · real purchase, testnet</span>
+          <span className="label">Real purchase · testnet</span>
           <span className="tnum text-[11px] text-zinc-400">
             {bought ? "SHORT ETH" : verified ? "trusted" : "checking…"}
           </span>
